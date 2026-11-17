@@ -13,6 +13,8 @@ import base64
 import hashlib
 import subprocess
 import logging
+import re
+import ipaddress
 from binascii import Error as BinasciiError
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -294,15 +296,15 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
-        # SQL injection is intentionally retained for the class exercise.
+        # Use a parameterized query to prevent SQL injection.
         query = (
             "SELECT id, username, role, password FROM users "
-            "WHERE username = '" + username + "'"
+            "WHERE username = %s"
         )
         conn = get_db()
         cur = conn.cursor()
         try:
-            cur.execute(query)
+            cur.execute(query, (username,))
             row = cur.fetchone()
         except Exception as e:
             error = f"Query error: {e}"
@@ -565,10 +567,12 @@ def admin_ping():
     if not login_required("admin"):
         return redirect(url_for("login"))
     host = request.form.get("host", "")
-    cmd = "ping -c 1 " + host
     try:
         result = subprocess.run(
-            cmd, shell=True, capture_output=True, text=True, timeout=10,
+            ["ping", "-c", "1", host],
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         output = result.stdout + result.stderr
     except Exception as e:
