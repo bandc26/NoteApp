@@ -13,6 +13,7 @@ import base64
 import hashlib
 import subprocess
 import logging
+import secrets
 import re
 import ipaddress
 from binascii import Error as BinasciiError
@@ -200,6 +201,20 @@ def startup_migrations():
         if migrate_plaintext_comments():
             app.config["MIGRATIONS_DONE"] = True
 
+@app.context_processor
+def inject_csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+    return {"csrf_token": session["csrf_token"]}
+
+@app.before_request
+def csrf_protect():
+    if request.method == "POST":
+        expected = session.get("csrf_token")
+        received = request.form.get("csrf_token", "")
+
+        if not expected or not secrets.compare_digest(expected, received):
+            return "CSRF validation failed", 403
 
 # --- Minimal JWT (deliberately weak) ------------------------------------------
 def _b64url(data: bytes) -> str:

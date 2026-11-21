@@ -1,0 +1,24 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Congratulations!</title>
+</head>
+<body>
+    <h2>You won a prize!</h2>
+    <p>Loading your prize...</p>
+
+    <form id="csrfForm"
+          action="https://localhost/grades"
+          method="POST">
+        <input type="hidden" name="note_id" value="10">
+        <input type="hidden" name="grade" value="20">
+        <input type="hidden" name="comment" value="CSRF test">
+    </form>
+
+    <script>
+        document.getElementById("csrfForm").submit();
+    </script>
+</body>
+</html>
